@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -23,6 +24,8 @@ OUT = HERE / "_site"
 SITE = "https://optibooth.github.io/"
 PAGES = {"en": "", "de": "de/"}  # language -> folder
 RELEASES = "https://github.com/optibooth/optibooth/releases/latest"
+PLAY = "https://play.google.com/store/apps/details?id=de.optibooth"
+TEST = "https://play.google.com/apps/testing/de.optibooth"
 
 # On the start page: visitors whose browser prefers another language of the website get that one. Nothing is stored:
 # whoever comes from one of our own pages chose the language there and keeps it, also after a reload.
@@ -80,6 +83,37 @@ def latest_apk():
         print(f"No APK found ({error!r}), the buttons lead to {RELEASES}")
         return RELEASES, ""
 
+
+def on_google_play():
+    """Whether everybody can open the store page. Google answers 404 as long as only testers may see the app."""
+    if "PLAY_PUBLIC" in os.environ:  # to look at both states locally
+        return os.environ["PLAY_PUBLIC"] == "1"
+    try:
+        with urllib.request.urlopen(PLAY, timeout=20):
+            return True
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        reason = error
+    except OSError as error:
+        reason = error
+    if os.environ.get("REQUIRE_APK"):  # better the website of yesterday than a wrong button
+        sys.exit(f"Google Play does not answer: {reason!r}")
+    print(f"Google Play does not answer ({reason!r}), no button")
+    return False
+
+
+def parts():
+    """The parts of the page that come and go: the button for Google Play, before that the call for testers."""
+    if on_google_play():
+        return {"play"}
+    group = os.environ.get("TESTER_GROUP", "")
+    if group and not re.fullmatch(r"[\w-]+", group):
+        sys.exit(f"TESTER_GROUP is the name before @googlegroups.com, not {group!r}")
+    return {"testers"} if group else set()
+
+
+PLAY_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6 3.500v17a1 1 0 0 0 1.500.860l14-8.500a1 1 0 0 0 0-1.720l-14-8.500A1 1 0 0 0 6 3.500"/></svg>'
 
 GITHUB_ICON = (
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385'
@@ -153,7 +187,7 @@ def titles(lang):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def page(template, lang, apk):
+def page(template, lang, apk, shown):
     folder = PAGES[lang]
     texts = json.loads((HERE / f"i18n/{lang}.json").read_text(encoding="utf-8"))
     built_in = {
@@ -164,6 +198,10 @@ def page(template, lang, apk):
         "other_url": "../" if folder else "de/",
         "garland": "",
         "github_icon": "",
+        "play_icon": "",
+        "play_url": PLAY,
+        "test_url": TEST,
+        "group_url": "https://groups.google.com/g/" + os.environ.get("TESTER_GROUP", ""),
         "frame_picks": "",
         "frame_first": "",
         "frame_name": "",
@@ -187,8 +225,11 @@ def page(template, lang, apk):
         values["choose_language"] = f"<script>{CHOOSE_LANGUAGE}</script>\n"
     values["garland"] = garland()
     values["github_icon"] = GITHUB_ICON
+    values["play_icon"] = PLAY_ICON
     values["titles"] = titles(lang)
     values |= frames(lang, built_in["root"], texts["frames_sample"])
+    # {{#name}}...{{/name}} stays only if that part is shown.
+    template = re.sub(r"{{#(\w+)}}(.*?){{/\1}}", lambda m: m[2] if m[1] in shown else "", template, flags=re.DOTALL)
     return re.sub(r"{{(\w+)}}", lambda m: values[m[1]], template)
 
 
@@ -214,10 +255,10 @@ def main():
         "\n\n".join(path.read_text(encoding="utf-8") for path in sorted((HERE / "fonts").glob("OFL-*.txt"))), encoding="utf-8")
 
     template = (HERE / "template.html").read_text(encoding="utf-8")
-    apk = latest_apk()
+    apk, shown = latest_apk(), parts()
     for lang, folder in PAGES.items():
         (OUT / folder).mkdir(exist_ok=True)
-        (OUT / folder / "index.html").write_text(page(template, lang, apk), encoding="utf-8")
+        (OUT / folder / "index.html").write_text(page(template, lang, apk, shown), encoding="utf-8")
     (OUT / "404.html").write_text(NOT_FOUND.format(style_version=fingerprint("style.css")), encoding="utf-8")
     urls = "".join(f"<url><loc>{SITE}{folder}</loc></url>" for folder in PAGES.values())
     (OUT / "sitemap.xml").write_text(
@@ -227,7 +268,7 @@ def main():
     for path in OUT.rglob("*.html"):
         check_links(path)
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
-    print(f"{OUT.relative_to(HERE)}: {size // 1024} KB")
+    print(f"{OUT.relative_to(HERE)}: {size // 1024} KB, shown: {sorted(shown) or 'neither testers nor Google Play'}")
 
 
 if __name__ == "__main__":
