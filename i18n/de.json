@@ -68,6 +68,8 @@
   "room_link": "Mehr zur Sicherheit (auf Englisch)",
   "start_title": "Installieren und einrichten",
   "start1": "APK auf dem Tablet laden",
+  "qr_alt": "QR-Code: Adresse dieser Seite",
+  "qr_hint": "Mit dem Tablet scannen.",
   "start2": "Datei öffnen. Android fragt einmal, ob dein Browser Apps installieren darf. Erlaube es.",
   "start3": "Kamera und Anlass wählen.",
   "start4": "PIN festlegen.",

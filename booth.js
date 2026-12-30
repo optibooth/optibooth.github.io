@@ -491,9 +491,13 @@ if (navigator.mediaDevices?.getUserMedia) $(".to-booth", wall).hidden = false;
 // The widths are right only with the fonts.
 document.fonts.addEventListener("loadingdone", writeTitles);
 
-/* ---------- Download: an APK is of no use on other devices, there the buttons lead to the instructions ---------- */
+/* ---------- Download: an APK is of no use on other devices, there the buttons lead to the instructions,
+   and a QR code brings the tablet to them ---------- */
 
-if (!/Android/i.test(navigator.userAgent)) for (const button of $$(".get")) button.href = "#start";
+if (!/Android/i.test(navigator.userAgent)) {
+  for (const button of $$(".get")) button.href = "#start";
+  $(".scan").hidden = false;
+}
 
 /* ---------- Loose prints: a mouse pushes them around, a tap shows one large, fingers only scroll ---------- */
 

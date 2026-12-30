@@ -8,7 +8,7 @@ The website of [Optibooth](https://github.com/optibooth/optibooth): <https://opt
 - `i18n/en.json`, `i18n/de.json`: the texts. A missing or unused one fails the build
 - `booth.js`: the booth that works in the browser, the story, the loose prints, the frames
 - `frames/`: ten frames from `app/src/main/assets/frames/` in the app repository (the `_wide` files; `frames.json` is an excerpt of `designs.json`)
-- `img/`: `print-*` are smaller copies of `store/github/src/` in the app repository, `screen-*` are screenshots of the app in English and German (`-de`), 720 px wide
+- `img/`: `print-*` are smaller copies of `store/github/src/` in the app repository, `screen-*` are screenshots of the app in English and German (`-de`), 720 px wide; `qr-start.svg` leads to `https://optibooth.github.io/#start`
 
 Look at it locally (Python 3, nothing to install):
 

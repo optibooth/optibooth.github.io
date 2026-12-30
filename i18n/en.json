@@ -68,6 +68,8 @@
   "room_link": "More about security",
   "start_title": "Install and set up",
   "start1": "Download the APK on the tablet",
+  "qr_alt": "QR code: address of this page",
+  "qr_hint": "Scan it with the tablet.",
   "start2": "Open the file. Android asks once whether your browser may install apps. Allow it.",
   "start3": "Choose the camera and the occasion.",
   "start4": "Set a PIN.",
