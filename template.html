@@ -62,7 +62,8 @@
         <a class="button get" href="{{apk_url}}">{{download}}</a>
         <a class="quiet" href="{{guide_url}}">{{guide}}</a>
       </p>
-      <p class="fine">{{hero_fine}}</p>
+      {{#play}}<p><a class="pill" href="{{play_url}}">{{play_icon}}{{play}}</a></p>
+      {{/play}}<p class="fine">{{hero_fine}}{{#testers}} · <a href="#testers">{{testers_link}}</a>{{/testers}}</p>
     </div>
 
     <div class="booth" data-done="{{booth_done}}" data-denied="{{camera_denied}}" data-strip="{{strip_alt}}">
@@ -205,7 +206,8 @@
     </ol>
     <p><a href="{{guide_url}}">{{guide}}</a></p>
     <p class="fine">{{license_text}} <a href="https://github.com/optibooth/optibooth/blob/main/LICENSING.md">{{license_link}}</a></p>
-  </div>
+    {{#play}}<p class="fine"><a class="pill" href="{{play_url}}">{{play_icon}}{{play}}</a></p>
+    {{/play}}</div>
   <div>
     <h2 class="small" id="cameras">{{cameras_title}}</h2>
     <table aria-labelledby="cameras">
@@ -221,7 +223,20 @@
   </div>
 </section>
 
-<section class="wrap faq" aria-labelledby="faq">
+{{#testers}}<section class="wrap start" aria-labelledby="testers">
+  <div>
+    <h2 id="testers">{{testers_title}}</h2>
+    <p class="why">{{testers_text}}</p>
+  </div>
+  <ol>
+    <li><a href="{{group_url}}">{{testers1}}</a></li>
+    <li><a href="{{test_url}}">{{testers2}}</a> <span class="fine">{{testers2_note}}</span></li>
+    <li>{{testers3}}</li>
+    <li>{{testers4}}</li>
+  </ol>
+</section>
+
+{{/testers}}<section class="wrap faq" aria-labelledby="faq">
   <h2 id="faq">{{faq_title}}</h2>
   <div>
     <details><summary>{{q1}}</summary><p>{{a1}}</p></details>
