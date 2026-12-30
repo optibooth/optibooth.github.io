@@ -83,6 +83,8 @@ a:hover { text-decoration-thickness: 2px; }
 .bar nav { display: flex; gap: clamp(1rem, 3vw, 2rem); }
 .bar nav a { padding-block: .6rem; }
 .bar nav a:hover { color: var(--gold); }
+.github { display: inline-flex; align-items: center; gap: .45rem; }
+.github svg { flex: none; }
 .brand { display: flex; align-items: center; gap: .65rem; font: 400 1.5rem/1 var(--serif); }
 .brand img { border-radius: 9px; }
 
@@ -250,6 +252,8 @@ figcaption { margin-top: 1.1rem; text-align: center; color: var(--gold); }
 .start li::marker { color: var(--gold); }
 .apk + .fine { white-space: nowrap; }
 .start p.fine { margin-top: 1.3rem; }
+.scan { display: flex; align-items: center; gap: 1rem; margin-block: .8rem 1rem; }
+.scan img { flex: none; width: 9rem; height: 9rem; padding: .8rem; border-radius: 1rem; background: var(--paper); }
 /* The switch Android shows. */
 .allow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 22rem; margin-top: .8rem; padding: .8rem 1.1rem; border-radius: 1rem; background: #23262e; font-size: 1.05rem; }
 .allow i { flex: none; position: relative; width: 3rem; height: 1.7rem; border-radius: 1rem; background: var(--gold); }
@@ -321,10 +325,15 @@ footer a { color: inherit; padding-block: .3rem; }
   .spread img:nth-child(7) { width: 60%; left: 4%; top: 68%; }
   .valance { height: 6.2rem; }
   .garland { top: 3.8rem; }
-  .bar nav a:first-child { display: none; } /* the guide is linked right below */
-  .bar nav { gap: 1.1rem; font-size: 1rem; }
+  /* The icon says it alone. */
+  .bar .github { min-width: 2.75rem; justify-content: center; }
+  .bar .github span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bar nav { gap: .5rem; font-size: 1rem; }
   .brand { font-size: 1.3rem; }
   .host dl div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 23.4rem) {
+  .bar nav a:first-child { display: none; } /* no room; the guide is linked right below */
 }
 @media (max-height: 30rem) {
   .exit { gap: 1rem; margin-top: 5rem; }

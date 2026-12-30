@@ -24,6 +24,7 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="{{og_alt}}">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}favicon.ico" sizes="48x48">
 <link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{root}}icon-180.png">
 <link rel="preload" href="{{root}}fonts/DMSerifDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -48,7 +49,7 @@
     <a class="brand" href="./" aria-label="Optibooth"><img src="{{root}}icon.svg" alt="" width="36" height="36">Optibooth</a>
     <nav aria-label="{{nav_label}}">
       <a href="{{guide_url}}">{{nav_guide}}</a>
-      <a href="https://github.com/optibooth/optibooth">GitHub</a>
+      <a class="github" href="https://github.com/optibooth/optibooth">{{github_icon}}<span>GitHub</span></a>
       <a href="{{other_url}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{other_name}}</a>
     </nav>
   </header>
@@ -195,7 +196,8 @@
   <div>
     <h2 id="start">{{start_title}}</h2>
     <ol>
-      <li><a class="apk" href="{{apk_url}}">{{start1}}</a> <span class="fine">{{apk_info}}</span></li>
+      <li><a class="apk" href="{{apk_url}}">{{start1}}</a> <span class="fine">{{apk_info}}</span>
+        <span class="scan" hidden><img src="{{root}}img/qr-start.svg" width="116" height="116" loading="lazy" alt="{{qr_alt}}">{{qr_hint}}</span></li>
       <li>{{start2}}
         <span class="allow" aria-hidden="true">{{allow}}<i></i></span></li>
       <li>{{start3}}</li>
@@ -248,7 +250,7 @@
 <footer class="wrap">
   <p>{{ai_note}}</p>
   <nav aria-label="{{footer_label}}">
-    <a href="https://github.com/optibooth/optibooth">{{source}}</a>
+    <a class="github" href="https://github.com/optibooth/optibooth">{{github_icon}}{{source}}</a>
     <a href="{{privacy_url}}">{{privacy}}</a>
     <a href="https://github.com/optibooth/optibooth/blob/main/LICENSING.md">{{license}}</a>
     <a href="https://github.com/optibooth/optibooth/issues/new/choose">{{report}}</a>
