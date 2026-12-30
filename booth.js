@@ -4,6 +4,105 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/* ---------- Titles: every visit writes other ones into the pictures, suited to the occasion and the people ---------- */
+
+const language = document.documentElement.lang;
+const lettering = JSON.parse($("#titles").textContent);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+const today = (style) => new Date().toLocaleDateString(language, { dateStyle: style });
+const dates = {
+  NUMBERS: () => today("medium").toLocaleUpperCase(language),
+  WORDS: () => today("long"),
+  CAPITALS: () => today("long").toLocaleUpperCase(language),
+  STAMP: () => `'${new Date().toLocaleDateString("sv").slice(2).replaceAll("-", " ")}`,
+};
+
+/** Everybody gets a turn before a name comes back. */
+const waiting = { women: [], men: [] };
+function firstName(kind) {
+  if (!waiting[kind].length) waiting[kind] = [...lettering[kind]];
+  return waiting[kind].splice(Math.floor(Math.random() * waiting[kind].length), 1)[0];
+}
+
+/** who: the people in the picture, "w" only women, "wm" women and men. */
+function makeTitle(occasion, who = "wm", not = "") {
+  const now = new Date();
+  const kinds = who === "w" ? ["women", "women"] : pick([["women", "men"], ["men", "women"]]);
+  const parts = {
+    couple: () => kinds.map(firstName).join(" & "),
+    name: () => firstName(kinds[0]),
+    age: () => pick([30, 40]),
+    year: () => now.getFullYear(),
+    // Like the app: from July on the next one.
+    coming: () => now.getFullYear() + (now.getMonth() >= 6 ? 1 : 0),
+  };
+  let title;
+  do title = pick(lettering.titles[occasion]).replace(/{(\w+)}/g, (_, part) => parts[part]());
+  while (title === not);
+  return title;
+}
+
+async function decoded(src) {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  return image;
+}
+
+/** One line on a canvas, like the app draws it: too long texts get smaller. */
+function drawLine(pen, { font, size, color, x, y, width = Infinity, anchor, tracking = 0, rotate = 0, glow = false }, words) {
+  pen.save();
+  pen.font = `400 ${size}px "${font}"`;
+  const natural = pen.measureText(words).width + tracking * size * words.length;
+  const fitted = natural > width ? (size * width) / natural : size;
+  pen.font = `400 ${fitted}px "${font}"`;
+  pen.fillStyle = color;
+  if (glow) [pen.shadowColor, pen.shadowBlur] = [color, fitted * 0.26];
+  pen.translate(x, y);
+  pen.rotate((rotate * Math.PI) / 180);
+  // Letter by letter only where the letters are spaced: script fonts need their connections.
+  const parts = tracking ? [...words] : [words];
+  const widths = parts.map((part) => pen.measureText(part).width + tracking * fitted);
+  const whole = widths.reduce((sum, w) => sum + w, 0);
+  let at = { start: 0, middle: -whole / 2, end: -whole }[anchor];
+  parts.forEach((part, i) => {
+    pen.fillText(part, at, 0);
+    at += widths[i];
+  });
+  pen.restore();
+}
+
+const shared = {}; // titles that several pictures have in common
+const written = {}; // file name -> address of the picture with its title
+
+async function writeOn(name, src) {
+  const { occasion, who, like, texts } = lettering.pictures[name];
+  const image = await decoded(src);
+  await Promise.all(texts.map((line) => document.fonts.load(`${line.size}px "${line.font}"`)));
+  const title = like ? (shared[like] ??= makeTitle(occasion, who)) : makeTitle(occasion, who);
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [image.naturalWidth, image.naturalHeight];
+  const pen = canvas.getContext("2d");
+  pen.drawImage(image, 0, 0);
+  for (const line of texts) drawLine(pen, line, line.date ? dates[line.date]() : line.caps ? title.toLocaleUpperCase(language) : title);
+  return URL.createObjectURL(await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.93)));
+}
+
+/** Replaces a picture by the same one with a title. */
+async function letter(image) {
+  const name = image.src.split("/").at(-1).replace(".webp", "");
+  if (!(name in lettering.pictures)) return;
+  image.src = await (written[name] ??= writeOn(name, image.src));
+  await image.decode().catch(() => {});
+}
+
+// Pictures further down load later, and get their title then.
+for (const image of $$("img")) {
+  if (image.complete && image.naturalWidth) letter(image);
+  else image.addEventListener("load", () => letter(image), { once: true });
+}
+
 /* ---------- Booth ---------- */
 
 const booth = $(".booth");
@@ -155,7 +254,7 @@ async function shootDemo() {
   if (!prints.length) prints = [...document.importNode($("template", booth).content, true).children];
   const slot = shot++ % prints.length;
   const print = prints[slot];
-  const ready = print.decode().catch(() => {});
+  const ready = letter(print);
   await countdown();
   await ready;
   fire();
@@ -235,15 +334,9 @@ words.forEach((word, i) => {
 const wall = $(".frames");
 const easel = $(".easel", wall);
 const title = $("input", wall);
-const language = document.documentElement.lang;
 let ownPhoto = "";
-
-const today = (style) => new Date().toLocaleDateString(language, { dateStyle: style }).toLocaleUpperCase(language);
-const dates = {
-  NUMBERS: () => today("medium"),
-  CAPITALS: () => today("long"),
-  STAMP: () => `'${new Date().toLocaleDateString("sv").slice(2).replaceAll("-", " ")}`,
-};
+let typed = null; // the visitor's own title, for all frames
+let suggested = {}; // frame -> title
 
 /** Like the app: a title that is too long gets smaller. */
 function write(text, words) {
@@ -254,21 +347,20 @@ function write(text, words) {
 }
 
 function writeTitles() {
-  for (const text of $$("text:not([data-date])", wall)) write(text, title.value);
+  for (const framed of $$(".framed", wall)) for (const text of $$("text:not([data-date])", framed)) write(text, titleOf(framed));
 }
 
-/** Two different first names, new ones on every visit. */
-function rollNames() {
-  const names = title.dataset.names.split(" ").filter((name) => !title.value.includes(name));
-  const draw = () => names.splice(Math.floor(Math.random() * names.length), 1)[0];
-  title.value = `${draw()} & ${draw()}`;
+function titleOf({ dataset: { frame, occasion, who } }, not) {
+  return typed ?? (suggested[frame] ??= makeTitle(occasion, who, not));
 }
-rollNames();
 
 let turns = 0;
 $(".dice", wall).addEventListener("click", (e) => {
   e.currentTarget.style.setProperty("--turn", `${++turns * 180}deg`);
-  rollNames();
+  const before = title.value;
+  typed = null;
+  suggested = {};
+  title.value = titleOf($(".framed", easel), before);
   writeTitles();
 });
 
@@ -318,12 +410,16 @@ near(wall, "100% 0px", () => {
   const choose = (pick) => {
     picks.forEach((other) => other.setAttribute("aria-pressed", other === pick));
     $("figcaption", wall).textContent = pick.getAttribute("aria-label");
-    land($("svg", pick).cloneNode(true));
+    const framed = $("svg", pick);
+    title.value = titleOf(framed);
+    land(framed.cloneNode(true));
   };
   picks.forEach((pick) => pick.addEventListener("click", () => choose(pick)));
   $(".picks", wall).append(content);
   for (const text of $$("[data-date]", wall)) write(text, dates[text.dataset.date]());
   writeTitles();
+
+  title.value = titleOf($("svg", picks[0]));
 
   // At first only the photo; the frame follows when somebody can see it.
   const photo = $("svg", picks[0]).cloneNode(true);
@@ -332,35 +428,19 @@ near(wall, "100% 0px", () => {
   near(easel, "0px 0px -45% 0px", () => easel.children.length === 1 && choose(picks[0]));
 });
 $(".naming", wall).hidden = false;
-title.addEventListener("input", writeTitles);
+title.addEventListener("input", () => {
+  typed = title.value;
+  writeTitles();
+});
 title.addEventListener("keydown", (e) => e.key === "Enter" && title.blur());
 
-async function decoded(src) {
-  const image = new Image();
-  image.src = src;
-  await image.decode();
-  return image;
-}
-
 function drawText(pen, text) {
-  const size = Number(text.getAttribute("font-size"));
-  const tracking = parseFloat(text.getAttribute("letter-spacing") ?? 0) * size;
-  // Letter by letter only where the letters are spaced: script fonts need their connections.
-  const parts = tracking ? [...text.textContent] : [text.textContent];
-  pen.save();
-  pen.font = `400 ${size}px "${text.getAttribute("font-family")}"`;
-  pen.fillStyle = text.getAttribute("fill");
-  if (text.hasAttribute("filter")) [pen.shadowColor, pen.shadowBlur] = [pen.fillStyle, size * 0.26];
-  pen.translate(Number(text.getAttribute("x")), Number(text.getAttribute("y")));
-  pen.rotate((parseFloat(text.getAttribute("transform")?.slice(7) ?? 0) * Math.PI) / 180);
-  const widths = parts.map((part) => pen.measureText(part).width + tracking);
-  const width = widths.reduce((sum, w) => sum + w, 0);
-  let x = { start: 0, middle: -width / 2, end: -width }[text.getAttribute("text-anchor")];
-  parts.forEach((part, i) => {
-    pen.fillText(part, x, 0);
-    x += widths[i];
-  });
-  pen.restore();
+  const value = (name) => text.getAttribute(name);
+  drawLine(pen, {
+    font: value("font-family"), size: Number(value("font-size")), color: value("fill"), x: Number(value("x")), y: Number(value("y")),
+    anchor: value("text-anchor"), tracking: parseFloat(value("letter-spacing") ?? 0), rotate: parseFloat(value("transform")?.slice(7) ?? 0),
+    glow: text.hasAttribute("filter"),
+  }, text.textContent);
 }
 
 /** Draws the chosen frame with photo and texts: browsers cannot save a part of the page as a picture. */
