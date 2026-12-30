@@ -18,6 +18,8 @@ python3 build.py && python3 -m http.server -d _site
 
 Changes on `main` are published by [the workflow](.github/workflows/pages.yml). It also runs once a day, because the download buttons lead straight to the APK of the newest published release, and its address contains the version. To update them at once after a release: `gh workflow run pages.yml`. GitHub switches the daily run off after 60 days without a change in this repository; the buttons then keep loading the last version they know.
 
+The start page leads visitors whose browser prefers German to `/de/`; the link to the other language always works, because the page sees where a visitor comes from (see `CHOOSE_LANGUAGE` in `build.py`).
+
 The page loads nothing from other hosts, sets no cookies and counts nobody. Pictures taken with the visitor's camera and the title typed into the frames stay in the browser; the content security policy forbids the page to send anything.
 
 The people in the pictures are AI-generated. License: see [LICENSING.md](https://github.com/optibooth/optibooth/blob/main/LICENSING.md); fonts: SIL Open Font License, see `fonts/` (`Stamp` is a subset of Share Tech Mono, renamed because the license reserves the name).
