@@ -6,7 +6,7 @@ The website of [Optibooth](https://github.com/optibooth/optibooth): <https://opt
 - `i18n/en.json`, `i18n/de.json`: the texts. A missing or unused one fails the build
 - `booth.js`: the booth that works in the browser, the story, the loose prints, the frames
 - `frames/`: ten frames from `app/src/main/assets/frames/` in the app repository (the `_wide` files; `frames.json` is an excerpt of `designs.json`)
-- `img/`: smaller copies of `store/github/src/` in the app repository
+- `img/`: `print-*` are smaller copies of `store/github/src/` in the app repository, `screen-*` are screenshots of the app in English and German (`-de`), 720 px wide
 
 Look at it locally (Python 3, nothing to install):
 
@@ -14,7 +14,7 @@ Look at it locally (Python 3, nothing to install):
 python3 build.py && python3 -m http.server -d _site
 ```
 
-Changes on `main` are published by [the workflow](.github/workflows/pages.yml).
+Changes on `main` are published by [the workflow](.github/workflows/pages.yml). It also runs once a day, because the download buttons lead straight to the APK of the newest published release, and its address contains the version. To update them at once after a release: `gh workflow run pages.yml`. GitHub switches the daily run off after 60 days without a change in this repository; the buttons then keep loading the last version they know.
 
 The page loads nothing from other hosts, sets no cookies and counts nobody. Pictures taken with the visitor's camera and the title typed into the frames stay in the browser; the content security policy forbids the page to send anything.
 

@@ -6,6 +6,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # The download buttons lead to the newest APK: a new release of the app arrives here within a day.
+  schedule:
+    - cron: "17 4 * * *"
 
 permissions: {}
 
@@ -26,6 +29,9 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 build.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REQUIRE_APK: "1"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main'
         with:

@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="{{root}}style.css">
 <script src="{{root}}booth.js" type="module"></script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Optibooth","applicationCategory":"MultimediaApplication","operatingSystem":"Android 8.0+","url":"{{canonical}}","downloadUrl":"https://github.com/optibooth/optibooth/releases/latest","image":"{{site}}img/social-preview.jpg","inLanguage":["en","de"]}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Optibooth","applicationCategory":"MultimediaApplication","operatingSystem":"Android 8.0+","url":"{{canonical}}","downloadUrl":"{{apk_url}}","image":"{{site}}img/social-preview.jpg","inLanguage":["en","de"]}
 </script>
 </head>
 <body>
@@ -57,7 +57,7 @@
       <h1>{{hero_title}}</h1>
       <p class="lead">{{hero_lead}}</p>
       <p class="actions">
-        <a class="button" href="https://github.com/optibooth/optibooth/releases/latest">{{download}}</a>
+        <a class="button get" href="{{apk_url}}">{{download}}</a>
         <a class="quiet" href="{{guide_url}}">{{guide}}</a>
       </p>
       <p class="fine">{{hero_fine}}</p>
@@ -69,7 +69,7 @@
         <img class="print p2" src="{{root}}img/print-stars.webp" width="720" height="720" alt="{{alt_stars}}">
         <div class="tablet">
           <div class="screen">
-            <img src="{{root}}img/{{live_image}}" width="720" height="1125" fetchpriority="high" alt="{{alt_live}}">
+            <img src="{{root}}img/screen-live{{shots}}.webp" width="720" height="1125" fetchpriority="high" alt="{{alt_live}}">
             <video playsinline muted hidden></video>
             <span class="shots" aria-hidden="true"></span>
             <span class="count" aria-hidden="true"></span>
@@ -99,10 +99,10 @@
   <div class="pin">
     <div class="tablet">
       <div class="screen">
-        <img src="{{root}}img/screen-templates.webp" width="720" height="1125" loading="lazy" alt="{{alt_templates}}">
-        <img src="{{root}}img/screen-immersive.webp" width="720" height="1125" loading="lazy" alt="{{alt_immersive}}">
-        <img src="{{root}}img/screen-finished.webp" width="720" height="1125" loading="lazy" alt="{{alt_finished}}">
-        <img src="{{root}}img/screen-qr.webp" width="720" height="1125" loading="lazy" alt="{{alt_qr}}">
+        <img src="{{root}}img/screen-templates{{shots}}.webp" width="720" height="1125" loading="lazy" alt="{{alt_templates}}">
+        <img src="{{root}}img/screen-immersive{{shots}}.webp" width="720" height="1125" loading="lazy" alt="{{alt_immersive}}">
+        <img src="{{root}}img/screen-finished{{shots}}.webp" width="720" height="1125" loading="lazy" alt="{{alt_finished}}">
+        <img src="{{root}}img/screen-qr{{shots}}.webp" width="720" height="1125" loading="lazy" alt="{{alt_qr}}">
       </div>
     </div>
     <div class="phone"><img src="{{root}}img/print-story.webp" width="720" height="1279" loading="lazy" alt="{{alt_phone}}"></div>
@@ -124,6 +124,7 @@
         <button type="button" aria-pressed="false">{{event2}}</button>
         <button type="button" aria-pressed="false">{{event3}}</button>
         <button type="button" aria-pressed="false">{{event4}}</button>
+        <button type="button" aria-pressed="false">{{event5}}</button>
       </div>
       <p>{{events_text}}</p>
     </div>
@@ -131,6 +132,7 @@
       <img src="{{root}}img/print-rings.webp" width="720" height="540" loading="lazy" alt="{{alt_rings}}">
       <img src="{{root}}img/print-stars.webp" width="720" height="720" loading="lazy" alt="{{alt_stars}}">
       <img src="{{root}}img/print-baubles.webp" width="720" height="720" loading="lazy" alt="{{alt_baubles}}">
+      <img src="{{root}}img/print-newyear.webp" width="720" height="450" loading="lazy" alt="{{alt_newyear}}">
       <img src="{{root}}img/print-film.webp" width="360" height="1046" loading="lazy" alt="{{alt_film}}">
     </div>
   </div>
@@ -162,6 +164,7 @@
     <figure>
       <div class="easel" role="img" aria-label="{{frames_alt}}"><noscript>{{frame_first}}</noscript></div>
       <figcaption>{{frame_name}}</figcaption>
+      <p class="own-frame"><a class="pill to-booth" href="#main" hidden>{{frames_own}}</a><button class="pill save save-frame" type="button" hidden>{{frames_save}}</button></p>
     </figure>
     <div class="picks" role="group" aria-label="{{frames_pick}}"></div>
     <template>{{frame_picks}}</template>
@@ -188,9 +191,11 @@
   <div>
     <h2 id="start">{{start_title}}</h2>
     <ol>
-      <li>{{start1}}</li>
-      <li>{{start2}}</li>
+      <li><a class="apk" href="{{apk_url}}">{{start1}}</a> <span class="fine">{{apk_info}}</span></li>
+      <li>{{start2}}
+        <span class="allow" aria-hidden="true">{{allow}}<i></i></span></li>
       <li>{{start3}}</li>
+      <li>{{start4}}</li>
     </ol>
     <p><a href="{{guide_url}}">{{guide}}</a></p>
     <p class="fine">{{license_text}} <a href="https://github.com/optibooth/optibooth/blob/main/LICENSING.md">{{license_link}}</a></p>
@@ -210,6 +215,18 @@
   </div>
 </section>
 
+<section class="wrap faq" aria-labelledby="faq">
+  <h2 id="faq">{{faq_title}}</h2>
+  <div>
+    <details><summary>{{q1}}</summary><p>{{a1}}</p></details>
+    <details><summary>{{q2}}</summary><p>{{a2}}</p></details>
+    <details><summary>{{q3}}</summary><p>{{a3}}</p></details>
+    <details><summary>{{q4}}</summary><p>{{a4}}</p></details>
+    <details><summary>{{q5}}</summary><p>{{a5}}</p></details>
+    <details><summary>{{q6}}</summary><p>{{a6}}</p></details>
+  </div>
+</section>
+
 <section class="finale" aria-labelledby="end">
   <div class="scene">
     <div class="valance" aria-hidden="true"></div>
@@ -219,7 +236,7 @@
     <div class="drape right" aria-hidden="true"></div>
     <div class="exit">
       <h2 id="end">{{end_title}}</h2>
-      <a class="button" href="https://github.com/optibooth/optibooth/releases/latest">{{download}}</a>
+      <a class="button get" href="{{apk_url}}">{{download}}</a>
     </div>
   </div>
 </section>

@@ -266,6 +266,8 @@ async function hang(canvas) {
   const old = ownPhoto;
   ownPhoto = URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 }));
   dress();
+  $(".to-booth", wall).hidden = true;
+  $(".save-frame", wall).hidden = false;
   if (old) URL.revokeObjectURL(old);
 }
 
@@ -316,8 +318,66 @@ near(wall, "100% 0px", () => {
 $("label", wall).hidden = false;
 title.addEventListener("input", writeTitles);
 title.addEventListener("keydown", (e) => e.key === "Enter" && title.blur());
+async function decoded(src) {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  return image;
+}
+
+function drawText(pen, text) {
+  const size = Number(text.getAttribute("font-size"));
+  const tracking = parseFloat(text.getAttribute("letter-spacing") ?? 0) * size;
+  // Letter by letter only where the letters are spaced: script fonts need their connections.
+  const parts = tracking ? [...text.textContent] : [text.textContent];
+  pen.save();
+  pen.font = `400 ${size}px "${text.getAttribute("font-family")}"`;
+  pen.fillStyle = text.getAttribute("fill");
+  if (text.hasAttribute("filter")) [pen.shadowColor, pen.shadowBlur] = [pen.fillStyle, size * 0.26];
+  pen.translate(Number(text.getAttribute("x")), Number(text.getAttribute("y")));
+  pen.rotate((parseFloat(text.getAttribute("transform")?.slice(7) ?? 0) * Math.PI) / 180);
+  const widths = parts.map((part) => pen.measureText(part).width + tracking);
+  const width = widths.reduce((sum, w) => sum + w, 0);
+  let x = { start: 0, middle: -width / 2, end: -width }[text.getAttribute("text-anchor")];
+  parts.forEach((part, i) => {
+    pen.fillText(part, x, 0);
+    x += widths[i];
+  });
+  pen.restore();
+}
+
+/** Draws the chosen frame with photo and texts: browsers cannot save a part of the page as a picture. */
+async function paint() {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [1800, 1200];
+  const pen = canvas.getContext("2d");
+  const photo = $$(".photo", easel).at(-1);
+  const over = $$(".over", easel).at(-1);
+  const [x, y, w, h] = ["x", "y", "width", "height"].map((name) => Number(photo.getAttribute(name)));
+  const [picture, frame] = await Promise.all([photo, $("image", over)].map((image) => decoded(image.getAttribute("href"))));
+  const scale = Math.max(w / picture.naturalWidth, h / picture.naturalHeight);
+  const [sw, sh] = [w / scale, h / scale];
+  pen.drawImage(picture, (picture.naturalWidth - sw) / 2, (picture.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  pen.drawImage(frame, 0, 0, 1800, 1200);
+  for (const text of $$("text", over)) drawText(pen, text);
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+}
+
+$(".save-frame", wall).addEventListener("click", async () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await paint());
+  link.download = "optibooth.jpg";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+});
+if (navigator.mediaDevices?.getUserMedia) $(".to-booth", wall).hidden = false;
+
 // The widths are right only with the fonts.
 document.fonts.addEventListener("loadingdone", writeTitles);
+
+/* ---------- Download: an APK is of no use on other devices, there the buttons lead to the instructions ---------- */
+
+if (!/Android/i.test(navigator.userAgent)) for (const button of $$(".get")) button.href = "#start";
 
 /* ---------- Loose prints: push them around, they slide a little further ---------- */
 

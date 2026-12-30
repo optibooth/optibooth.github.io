@@ -9,15 +9,18 @@ The build fails if a text is missing, left over or if a local link leads nowhere
 import html
 import json
 import math
+import os
 import re
 import shutil
 import sys
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "_site"
 SITE = "https://optibooth.github.io/"
 PAGES = {"en": "", "de": "de/"}  # language -> folder
+RELEASES = "https://github.com/optibooth/optibooth/releases/latest"
 
 NOT_FOUND = """<!doctype html>
 <html lang="en">
@@ -47,6 +50,26 @@ MOVED = """<!doctype html>
 <p><a href="{url}">Optibooth</a></p>
 </html>
 """
+
+
+def latest_apk():
+    """Address of the newest published APK and a short description. Its name contains the version, so it is looked up here.
+
+    Without a network the buttons lead to the release page; the published website must not do that, see REQUIRE_APK.
+    """
+    request = urllib.request.Request("https://api.github.com/repos/optibooth/optibooth/releases/latest", headers={"User-Agent": "website-build"})
+    if token := os.environ.get("GITHUB_TOKEN"):
+        request.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(request, timeout=20) as answer:
+            release = json.load(answer)
+        apk = next(a for a in release["assets"] if a["name"].endswith(".apk"))
+        return apk["browser_download_url"], f'Version {release["tag_name"].removeprefix("v")}, {apk["size"] / 1e6:.0f} MB'
+    except (OSError, StopIteration) as error:
+        if os.environ.get("REQUIRE_APK"):
+            sys.exit(f"No APK in the latest release: {error!r}")
+        print(f"No APK found ({error!r}), the buttons lead to {RELEASES}")
+        return RELEASES, ""
 
 
 def garland():
@@ -96,7 +119,7 @@ def frames(lang, root, title):
     return {"frame_picks": picks, "frame_first": frame_svg(designs[0], root, title), "frame_name": html.escape(designs[0]["labels"][lang])}
 
 
-def page(template, lang):
+def page(template, lang, apk):
     folder = PAGES[lang]
     texts = json.loads((HERE / f"i18n/{lang}.json").read_text(encoding="utf-8"))
     built_in = {
@@ -109,6 +132,8 @@ def page(template, lang):
         "frame_picks": "",
         "frame_first": "",
         "frame_name": "",
+        "apk_url": apk[0],
+        "apk_info": apk[1],
     }
     used = set(re.findall(r"{{(\w+)}}", template))
     missing, unused = used - texts.keys() - built_in.keys(), texts.keys() - used
@@ -142,9 +167,10 @@ def main():
         "\n\n".join(path.read_text(encoding="utf-8") for path in sorted((HERE / "fonts").glob("OFL-*.txt"))), encoding="utf-8")
 
     template = (HERE / "template.html").read_text(encoding="utf-8")
+    apk = latest_apk()
     for lang, folder in PAGES.items():
         (OUT / folder).mkdir(exist_ok=True)
-        (OUT / folder / "index.html").write_text(page(template, lang), encoding="utf-8")
+        (OUT / folder / "index.html").write_text(page(template, lang, apk), encoding="utf-8")
         (OUT / "optibooth" / folder).mkdir(parents=True, exist_ok=True)
         (OUT / "optibooth" / folder / "index.html").write_text(MOVED.format(url=SITE + folder), encoding="utf-8")
     (OUT / "404.html").write_text(NOT_FOUND, encoding="utf-8")
