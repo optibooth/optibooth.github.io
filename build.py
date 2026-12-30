@@ -6,6 +6,8 @@ Usage: python3 build.py      (standard library only)
 One template, one text file per language: i18n/en.json becomes /, i18n/de.json becomes /de/.
 The build fails if a text is missing, left over or if a local link leads nowhere.
 """
+import base64
+import hashlib
 import html
 import json
 import math
@@ -22,6 +24,25 @@ SITE = "https://optibooth.github.io/"
 PAGES = {"en": "", "de": "de/"}  # language -> folder
 RELEASES = "https://github.com/optibooth/optibooth/releases/latest"
 
+# On the start page: visitors whose browser prefers another language of the website get that one. Nothing is stored:
+# whoever comes from one of our own pages chose the language there and keeps it, also after a reload.
+CHOOSE_LANGUAGE = """
+const folders = %s;
+const wanted = navigator.languages.map((tag) => tag.slice(0, 2).toLowerCase()).find((tag) => tag in folders);
+const from = document.referrer && new URL(document.referrer);
+const chosen = from && from.origin === location.origin && Object.values(folders).some((folder) => from.pathname === "/" + folder);
+if (folders[wanted] && !chosen) {
+  document.documentElement.hidden = true;
+  location.replace(folders[wanted] + location.search + location.hash);
+}
+""" % json.dumps(PAGES)
+
+
+def fingerprint(name):
+    """Goes into the address of a file: browsers keep files for ten minutes, a new page must not meet an old style."""
+    return hashlib.sha256((HERE / name).read_bytes()).hexdigest()[:10]
+
+
 NOT_FOUND = """<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -29,7 +50,7 @@ NOT_FOUND = """<!doctype html>
 <meta name="robots" content="noindex">
 <title>Page not found · Optibooth</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?{style_version}">
 <body class="lost">
 <h1>404</h1>
 <p class="lead">This page does not exist. <span lang="de">Diese Seite gibt es nicht.</span></p>
@@ -149,6 +170,10 @@ def page(template, lang, apk):
         "frame_first": "",
         "frame_name": "",
         "titles": "",
+        "style_version": fingerprint("style.css"),
+        "script_version": fingerprint("booth.js"),
+        "script_hash": "",
+        "choose_language": "",
         "apk_url": apk[0],
         "apk_info": apk[1],
     }
@@ -158,6 +183,10 @@ def page(template, lang, apk):
         sys.exit(f"i18n/{lang}.json: missing {sorted(missing)}, not in template.html {sorted(unused)}")
     values = {key: html.escape(text) for key, text in (texts | built_in).items()}
     # Markup, not texts
+    if not folder:
+        digest = base64.b64encode(hashlib.sha256(CHOOSE_LANGUAGE.encode()).digest()).decode()
+        values["script_hash"] = f" 'sha256-{digest}'"
+        values["choose_language"] = f"<script>{CHOOSE_LANGUAGE}</script>\n"
     values["garland"] = garland()
     values["titles"] = titles(lang)
     values |= frames(lang, built_in["root"], texts["frames_sample"])
@@ -168,6 +197,7 @@ def check_links(path):
     for link in re.findall(r'(?:src|href)="([^"]+)"', path.read_text(encoding="utf-8")):
         if link.startswith(("https://", "#")):
             continue
+        link = link.partition("?")[0]
         target = OUT / link.removeprefix("/") if link.startswith("/") else path.parent / link
         if not (target / "index.html" if target.is_dir() else target).is_file():
             sys.exit(f"{path.relative_to(HERE)}: {link} does not exist")
@@ -191,11 +221,12 @@ def main():
         (OUT / folder / "index.html").write_text(page(template, lang, apk), encoding="utf-8")
         (OUT / "optibooth" / folder).mkdir(parents=True, exist_ok=True)
         (OUT / "optibooth" / folder / "index.html").write_text(MOVED.format(url=SITE + folder), encoding="utf-8")
-    (OUT / "404.html").write_text(NOT_FOUND, encoding="utf-8")
+    (OUT / "404.html").write_text(NOT_FOUND.format(style_version=fingerprint("style.css")), encoding="utf-8")
     urls = "".join(f"<url><loc>{SITE}{folder}</loc></url>" for folder in PAGES.values())
     (OUT / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n',
         encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8")
     for path in OUT.rglob("*.html"):
         check_links(path)
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file())
