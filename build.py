@@ -235,7 +235,7 @@ def page(template, lang, apk, shown):
 
 def check_links(path):
     for link in re.findall(r'(?:src|href)="([^"]+)"', path.read_text(encoding="utf-8")):
-        if link.startswith(("https://", "#")):
+        if link.startswith(("https://", "mailto:", "#")):
             continue
         link = link.partition("?")[0]
         target = OUT / link.removeprefix("/") if link.startswith("/") else path.parent / link
