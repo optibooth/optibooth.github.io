@@ -44,6 +44,7 @@
   "events_text": "Mit dem Anlass wechseln Vorlage und Titel. Beides kannst du ändern.",
   "prints_title": "Fertige Collagen",
   "prints_hint": "Du kannst die Bilder verschieben.",
+  "prints_tap": "Tippe ein Bild an.",
   "frames_title": "Rahmen für einzelne Fotos",
   "frames_text": "47 sind dabei, für jeden Anlass mindestens 14. Titel und Datum setzt die App ein. Eigene Rahmen gehen als PNG oder SVG.",
   "frames_input": "Dein Titel",
