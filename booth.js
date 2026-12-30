@@ -50,13 +50,14 @@ async function decoded(src) {
   return image;
 }
 
-/** One line on a canvas, like the app draws it: too long texts get smaller. */
+/** One line on a canvas, like the app draws it: too long texts get smaller. Returns how far it reaches up and down. */
 function drawLine(pen, { font, size, color, x, y, width = Infinity, anchor, tracking = 0, rotate = 0, glow = false }, words) {
   pen.save();
   pen.font = `400 ${size}px "${font}"`;
   const natural = pen.measureText(words).width + tracking * size * words.length;
   const fitted = natural > width ? (size * width) / natural : size;
   pen.font = `400 ${fitted}px "${font}"`;
+  const { actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = pen.measureText(words);
   pen.fillStyle = color;
   if (glow) [pen.shadowColor, pen.shadowBlur] = [color, fitted * 0.26];
   pen.translate(x, y);
@@ -71,6 +72,7 @@ function drawLine(pen, { font, size, color, x, y, width = Infinity, anchor, trac
     at += widths[i];
   });
   pen.restore();
+  return { up, down, half: whole / 2 };
 }
 
 const shared = {}; // titles that several pictures have in common
@@ -85,7 +87,18 @@ async function writeOn(name, src) {
   [canvas.width, canvas.height] = [image.naturalWidth, image.naturalHeight];
   const pen = canvas.getContext("2d");
   pen.drawImage(image, 0, 0);
-  for (const line of texts) drawLine(pen, line, line.date ? dates[line.date]() : line.caps ? title.toLocaleUpperCase(language) : title);
+  const [heading, date] = texts;
+  const above = drawLine(pen, heading, heading.caps ? title.toLocaleUpperCase(language) : title);
+  if (date) {
+    const words = dates[date.date]();
+    if (!date.rotate) {
+      // Like the app: letters like p and y push the date down.
+      const below = drawLine(new OffscreenCanvas(1, 1).getContext("2d"), date, words);
+      const slope = Math.tan((Math.abs(heading.rotate ?? 0) * Math.PI) / 180) * below.half;
+      date.y = Math.max(date.y, heading.y + above.down + slope + heading.size * 0.05 + below.up);
+    }
+    drawLine(pen, date, words);
+  }
   return URL.createObjectURL(await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.93)));
 }
 
