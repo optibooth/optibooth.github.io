@@ -257,6 +257,21 @@ function writeTitles() {
   for (const text of $$("text:not([data-date])", wall)) write(text, title.value);
 }
 
+/** Two different first names, new ones on every visit. */
+function rollNames() {
+  const names = title.dataset.names.split(" ").filter((name) => !title.value.includes(name));
+  const draw = () => names.splice(Math.floor(Math.random() * names.length), 1)[0];
+  title.value = `${draw()} & ${draw()}`;
+}
+rollNames();
+
+let turns = 0;
+$(".dice", wall).addEventListener("click", (e) => {
+  e.currentTarget.style.setProperty("--turn", `${++turns * 180}deg`);
+  rollNames();
+  writeTitles();
+});
+
 function dress(root = wall) {
   if (ownPhoto) for (const photo of $$(".photo", root)) photo.setAttribute("href", ownPhoto);
 }
@@ -277,6 +292,7 @@ function land(photo) {
   $(".photo", frame).remove();
   $(".over", photo).remove();
   if (calm.matches) return easel.replaceChildren(photo, frame);
+  photo.classList.add("arriving");
   frame.classList.add("landing");
   frame.addEventListener("animationend", () => {
     frame.classList.remove("landing");
@@ -315,9 +331,10 @@ near(wall, "100% 0px", () => {
   easel.replaceChildren(photo);
   near(easel, "0px 0px -45% 0px", () => easel.children.length === 1 && choose(picks[0]));
 });
-$("label", wall).hidden = false;
+$(".naming", wall).hidden = false;
 title.addEventListener("input", writeTitles);
 title.addEventListener("keydown", (e) => e.key === "Enter" && title.blur());
+
 async function decoded(src) {
   const image = new Image();
   image.src = src;

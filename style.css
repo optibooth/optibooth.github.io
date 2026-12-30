@@ -195,7 +195,12 @@ a:hover { text-decoration-thickness: 2px; }
 .frames .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: center; gap: clamp(2rem, 4vw, 4rem); }
 .about > * + * { margin-top: 1.5rem; }
 .frames label { display: block; color: var(--gold); }
-.frames label[hidden] { display: none; }
+.naming { display: flex; align-items: end; gap: .8rem; }
+.naming[hidden] { display: none; }
+.naming label { flex: 1; min-width: 0; }
+.dice { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--gold); cursor: pointer; transition: background-color .2s; }
+.dice:hover { background: rgb(255 255 255 / .1); }
+.dice svg { rotate: var(--turn, 0deg); transition: rotate .5s var(--ease); }
 .frames input { display: block; width: 100%; margin-top: .3rem; padding: .1em 0 .15em; border: 0; border-bottom: 2px solid var(--gold); border-radius: 0; background: none; color: var(--text); font: 400 clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem)/1.2 var(--serif); }
 .frames input:focus-visible { outline: 0; border-color: #fff; box-shadow: 0 2px #fff; }
 .framed { display: block; width: 100%; height: auto; font-weight: 400; }
@@ -203,10 +208,10 @@ a:hover { text-decoration-thickness: 2px; }
 .easel { position: relative; aspect-ratio: 3 / 2; }
 .easel { box-shadow: 0 1.6rem 2.6rem -.6rem rgb(0 0 0 / .6); }
 .easel .framed { position: absolute; inset: 0; }
-.easel .framed + .framed { animation: fade-in .25s ease-out backwards; }
-.easel .framed.landing { animation: land .75s var(--ease) backwards; }
+.easel .arriving { animation: fade-in .25s ease-out backwards; }
+.easel .landing { animation: land .75s var(--ease) backwards; }
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes land { from { transform: translateY(-9%) rotate(4deg) scale(1.28); opacity: 0; } 40% { opacity: 1; } }
+@keyframes land { from { transform: translateY(-9%) rotate(4deg) scale(1.28); opacity: 0; } 15% { opacity: 1; } }
 figure { margin: 0; }
 figcaption { margin-top: 1.1rem; text-align: center; color: var(--gold); }
 .own-frame { display: flex; justify-content: center; margin-top: 1rem; }
