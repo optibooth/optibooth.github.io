@@ -427,8 +427,14 @@ near(wall, "100% 0px", () => {
     title.value = titleOf(framed);
     land(framed.cloneNode(true));
   };
-  picks.forEach((pick) => pick.addEventListener("click", () => choose(pick)));
-  $(".picks", wall).append(content);
+  const strip = $(".picks", wall);
+  picks.forEach((pick) => pick.addEventListener("click", () => {
+    choose(pick);
+    // On narrow screens the strip scrolls: a frame at the edge comes into view with its outline.
+    const [box, all] = [pick.getBoundingClientRect(), strip.getBoundingClientRect()];
+    strip.scrollBy({ left: box.left + box.width / 2 - all.left - all.width / 2, behavior: calm.matches ? "auto" : "smooth" });
+  }));
+  strip.append(content);
   for (const text of $$("[data-date]", wall)) write(text, dates[text.dataset.date]());
   writeTitles();
 
