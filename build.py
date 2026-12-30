@@ -85,7 +85,7 @@ def garland():
     return f'<svg class="garland" viewBox="0 0 1440 120" aria-hidden="true"><path d="{"".join(path)}"/>{"".join(lamps)}</svg>'
 
 
-FONTS = {"DISPLAY": "DM Serif Display", "SANS": "Jost", "SCRIPT": "Great Vibes", "HAND": "Caveat", "STAMP": "Stamp"}
+FONTS = {"SERIF": "Cormorant Garamond", "DISPLAY": "DM Serif Display", "SANS": "Jost", "SCRIPT": "Great Vibes", "HAND": "Caveat", "STAMP": "Stamp"}
 
 
 def frame_svg(frame, root, title):
@@ -105,7 +105,8 @@ def frame_svg(frame, root, title):
             lines.append(f'<filter id="glow"><feGaussianBlur stdDeviation="{t["size"] * .13:.0f}"/></filter>'
                          f'<text fill="{t["glow"]}" filter="url(#glow)" {line}')
         lines.append(f'<text fill="{t["color"]}" {line}')
-    return (f'<svg class="framed" viewBox="0 0 1800 1200" aria-hidden="true">'
+    return (f'<svg class="framed" viewBox="0 0 1800 1200" aria-hidden="true" data-frame="{frame["id"]}"'
+            f' data-occasion="{frame["occasion"]}" data-who="{frame.get("who", "wm")}">'
             f'<image class="photo" href="{root}img/photo-{frame["photo"]}.webp" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice"/>'
             f'<g class="over"><image href="{root}frames/{frame["id"]}.svg" width="1800" height="1200"/>{"".join(lines)}</g></svg>')
 
@@ -117,6 +118,21 @@ def frames(lang, root, title):
         f'<button type="button" aria-pressed="{str(not i).lower()}" aria-label="{html.escape(d["labels"][lang])}">{frame_svg(d, root, title)}</button>'
         for i, d in enumerate(designs))
     return {"frame_picks": picks, "frame_first": frame_svg(designs[0], root, title), "frame_name": html.escape(designs[0]["labels"][lang])}
+
+
+def titles(lang):
+    """What booth.js needs to write titles into the pictures: names, titles for each occasion, and the places in the pictures."""
+    texts = json.loads((HERE / "titles.json").read_text(encoding="utf-8"))
+    pictures = json.loads((HERE / "lettering.json").read_text(encoding="utf-8"))
+    for name, picture in pictures.items():
+        if not (HERE / f"img/{name}.webp").is_file() or picture["occasion"] not in texts[lang]:
+            sys.exit(f"lettering.json: {name} has no picture or no titles")
+        for line in picture["texts"]:
+            line["font"] = FONTS[line["font"]]
+    # Screens exist once for each language.
+    pictures = {name: p for name, p in pictures.items() if name.startswith("print-") or name.endswith("-de") == (lang == "de")}
+    data = {"women": texts["women"], "men": texts["men"], "titles": texts[lang], "pictures": pictures}
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def page(template, lang, apk):
@@ -132,7 +148,7 @@ def page(template, lang, apk):
         "frame_picks": "",
         "frame_first": "",
         "frame_name": "",
-        "names": " ".join(json.loads((HERE / "names.json").read_text(encoding="utf-8"))),
+        "titles": "",
         "apk_url": apk[0],
         "apk_info": apk[1],
     }
@@ -143,6 +159,7 @@ def page(template, lang, apk):
     values = {key: html.escape(text) for key, text in (texts | built_in).items()}
     # Markup, not texts
     values["garland"] = garland()
+    values["titles"] = titles(lang)
     values |= frames(lang, built_in["root"], texts["frames_sample"])
     return re.sub(r"{{(\w+)}}", lambda m: values[m[1]], template)
 

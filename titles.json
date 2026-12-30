@@ -1,0 +1,18 @@
+{
+  "women": ["Aylin", "Amira", "Carla", "Clara", "Ella", "Emma", "Greta", "Ida", "Jana", "Lena", "Lina", "Marie", "Mia", "Nele", "Nora", "Romy", "Sofia", "Yara", "Zoe"],
+  "men": ["Anton", "David", "Elias", "Emil", "Felix", "Finn", "Jonas", "Julian", "Leo", "Luca", "Milan", "Noah", "Oskar", "Paul", "Samuel", "Theo", "Tom"],
+  "en": {
+    "WEDDING": ["{couple}"],
+    "BIRTHDAY": ["Happy Birthday", "{name} turns {age}", "Happy Birthday, {name}"],
+    "CHRISTMAS": ["Merry Christmas {year}", "Merry Christmas", "Happy Holidays"],
+    "NEW_YEAR": ["Happy New Year {coming}", "Hello {coming}"],
+    "PARTY": ["Our party {year}", "Family party {year}", "House party {year}"]
+  },
+  "de": {
+    "WEDDING": ["{couple}"],
+    "BIRTHDAY": ["Happy Birthday", "{name} wird {age}", "Alles Gute, {name}"],
+    "CHRISTMAS": ["Frohe Weihnachten {year}", "Frohe Weihnachten", "Frohes Fest"],
+    "NEW_YEAR": ["Frohes neues Jahr {coming}", "Guten Rutsch"],
+    "PARTY": ["Unsere Feier {year}", "Familienfest {year}", "Hausparty {year}"]
+  }
+}
