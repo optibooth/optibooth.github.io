@@ -60,19 +60,6 @@ NOT_FOUND = """<!doctype html>
 """
 
 
-# The website lived in a subfolder for a day; old links still arrive.
-MOVED = """<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="robots" content="noindex">
-<title>Optibooth</title>
-<link rel="canonical" href="{url}">
-<meta http-equiv="refresh" content="0; url={url}">
-<p><a href="{url}">Optibooth</a></p>
-</html>
-"""
-
-
 def latest_apk():
     """Address of the newest published APK and a short description. Its name contains the version, so it is looked up here.
 
@@ -219,8 +206,6 @@ def main():
     for lang, folder in PAGES.items():
         (OUT / folder).mkdir(exist_ok=True)
         (OUT / folder / "index.html").write_text(page(template, lang, apk), encoding="utf-8")
-        (OUT / "optibooth" / folder).mkdir(parents=True, exist_ok=True)
-        (OUT / "optibooth" / folder / "index.html").write_text(MOVED.format(url=SITE + folder), encoding="utf-8")
     (OUT / "404.html").write_text(NOT_FOUND.format(style_version=fingerprint("style.css")), encoding="utf-8")
     urls = "".join(f"<url><loc>{SITE}{folder}</loc></url>" for folder in PAGES.values())
     (OUT / "sitemap.xml").write_text(
