@@ -427,8 +427,14 @@ near(wall, "100% 0px", () => {
     title.value = titleOf(framed);
     land(framed.cloneNode(true));
   };
-  picks.forEach((pick) => pick.addEventListener("click", () => choose(pick)));
-  $(".picks", wall).append(content);
+  const strip = $(".picks", wall);
+  picks.forEach((pick) => pick.addEventListener("click", () => {
+    choose(pick);
+    // On narrow screens the strip scrolls: a frame at the edge comes into view with its outline.
+    const [box, all] = [pick.getBoundingClientRect(), strip.getBoundingClientRect()];
+    strip.scrollBy({ left: box.left + box.width / 2 - all.left - all.width / 2, behavior: calm.matches ? "auto" : "smooth" });
+  }));
+  strip.append(content);
   for (const text of $$("[data-date]", wall)) write(text, dates[text.dataset.date]());
   writeTitles();
 
@@ -489,7 +495,7 @@ document.fonts.addEventListener("loadingdone", writeTitles);
 
 if (!/Android/i.test(navigator.userAgent)) for (const button of $$(".get")) button.href = "#start";
 
-/* ---------- Loose prints: push them around, they slide a little further ---------- */
+/* ---------- Loose prints: a mouse pushes them around, a tap shows one large, fingers only scroll ---------- */
 
 const spread = $(".spread");
 let top = 1;
@@ -499,6 +505,13 @@ if (!calm.matches) {
   near(spread, "0px 0px -25% 0px", () => spread.classList.replace("waiting", "falling"));
 }
 
+let layBack = null; // puts the large print back on the pile
+let mouse = false;
+spread.addEventListener("pointerdown", (e) => { mouse = e.pointerType === "mouse"; }, true);
+// Also a tap beside the print. The listener sits on the section: Safari on iOS reports no taps on the page itself.
+$(".table").addEventListener("click", () => layBack?.());
+new ResizeObserver(() => layBack?.()).observe(spread);
+
 for (const print of $$("img", spread)) {
   let [x, y, vx, vy, last, slide] = [0, 0, 0, 0, null, 0];
 
@@ -507,12 +520,42 @@ for (const print of $$("img", spread)) {
     const [cx, cy] = [print.offsetLeft + print.offsetWidth / 2, print.offsetTop + print.offsetHeight / 2];
     x = Math.max(-cx, Math.min(spread.clientWidth - cx, x + dx));
     y = Math.max(-cy, Math.min(spread.clientHeight - cy, y + dy));
-    print.style.setProperty("--x", `${x}px`);
-    print.style.setProperty("--y", `${y}px`);
+    place(x, y);
   };
 
+  const place = (left, up) => {
+    print.style.setProperty("--x", `${left}px`);
+    print.style.setProperty("--y", `${up}px`);
+  };
+
+  print.addEventListener("click", (e) => {
+    if (mouse) return;
+    e.stopPropagation();
+    const wasOpen = print.classList.contains("open");
+    layBack?.();
+    if (wasOpen) return;
+    cancelAnimationFrame(slide);
+    const [w, h, room] = [print.offsetWidth, print.offsetHeight, spread.getBoundingClientRect()];
+    const zoom = Math.min((room.width - 32) / w, 704 / w, (Math.min(innerHeight * 0.8, room.height) - 32) / h);
+    // In the middle of what is visible of the table, but not beyond its edge.
+    const edge = (h * zoom) / 2 + 16;
+    const middle = Math.max(edge, Math.min(room.height - edge, innerHeight / 2 - room.top));
+    spread.classList.add("viewing");
+    print.classList.add("open");
+    print.style.zIndex = ++top;
+    print.style.setProperty("--zoom", zoom);
+    place(room.width / 2 - print.offsetLeft - w / 2, middle - print.offsetTop - h / 2);
+    layBack = () => {
+      layBack = null;
+      print.classList.remove("open");
+      place(x, y);
+    };
+  });
+
   print.addEventListener("pointerdown", (e) => {
-    if (e.button) return;
+    if (!mouse || e.button) return;
+    layBack?.();
+    spread.classList.remove("viewing");
     cancelAnimationFrame(slide);
     print.setPointerCapture(e.pointerId);
     print.classList.add("held");

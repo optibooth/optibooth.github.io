@@ -163,7 +163,8 @@ a:hover { text-decoration-thickness: 2px; }
 .events .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 5rem); }
 .events h2 { font: 500 1.3rem/1.3 Jost, sans-serif; }
 .words { display: grid; justify-items: start; margin-block: 1rem 1.8rem; }
-.words button { padding: .04em 0; border: 0; background: none; cursor: pointer; font: 400 clamp(3rem, 1rem + 7.4vw, 7.4rem)/1.05 var(--serif); letter-spacing: -.02em; opacity: .28; transform-origin: 0 50%; transition: opacity .35s, translate .6s var(--ease); }
+.words button { padding: .04em 0; border: 0; background: none; cursor: pointer; text-align: start; font: 400 clamp(3rem, 1rem + 7.4vw, 7.4rem)/1.05 var(--serif); letter-spacing: -.02em; opacity: .28; transform-origin: 0 50%; transition: opacity .35s, translate .6s var(--ease); }
+@media (min-width: 56.01rem) { .words button:lang(en) { font-size: clamp(3rem, 1rem + 5.4vw, 5.9rem); } } /* "New Year’s Eve" on one line */
 .words button:hover { opacity: .65; }
 .words button[aria-pressed="true"] { opacity: 1; translate: .18em 0; }
 .words button:focus-visible { outline-color: currentColor; }
@@ -175,8 +176,11 @@ a:hover { text-decoration-thickness: 2px; }
 /* ---------- Loose prints on a table ---------- */
 .table { background: var(--paper); color: #2b2118; padding-top: clamp(5rem, 11vw, 9rem); overflow: clip; }
 .touch { margin-top: .8rem; font-size: 1.25rem; }
-.spread { position: relative; height: clamp(38rem, 62vw, 56rem); margin-top: 1rem; }
-.spread img { position: absolute; border-radius: 3px; box-shadow: 0 1rem 1.8rem -.6rem rgb(60 40 15 / .6); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; translate: var(--x, 0) var(--y, 0); transition: scale .25s var(--ease), box-shadow .25s; }
+.touch .tap { display: none; }
+@media (hover: none) { .touch .tap { display: inline; } .touch .drag { display: none; } }
+/* The prints grow with the width, so the height does too: none may be cut off at the bottom. */
+.spread { position: relative; max-width: 90rem; height: min(62vw, 56rem); margin: 1rem auto 0; }
+.spread img { position: absolute; border-radius: 3px; box-shadow: 0 1rem 1.8rem -.6rem rgb(60 40 15 / .6); user-select: none; -webkit-user-select: none; cursor: grab; translate: var(--x, 0) var(--y, 0); transition: scale .25s var(--ease), box-shadow .25s; }
 .spread img.held { cursor: grabbing; scale: 1.06; box-shadow: 0 2.4rem 3rem -1rem rgb(60 40 15 / .6); }
 .spread img:nth-child(1) { width: 17%; left: 6%; top: 8%; rotate: -7deg; }
 .spread img:nth-child(2) { width: 32%; left: 19%; top: 3%; rotate: 3deg; }
@@ -185,6 +189,9 @@ a:hover { text-decoration-thickness: 2px; }
 .spread img:nth-child(5) { width: 11%; left: 80%; top: 30%; rotate: 10deg; }
 .spread img:nth-child(6) { width: 25%; left: 55%; top: 44%; rotate: 4deg; }
 .spread img:nth-child(7) { width: 34%; left: 22%; top: 42%; rotate: -4deg; }
+/* Touch: a tapped print lies straight, large and on top. */
+.spread.viewing img { transition: translate .5s var(--ease), rotate .5s var(--ease), scale .5s var(--ease), box-shadow .25s; }
+.spread img.open { rotate: 0deg; scale: var(--zoom); box-shadow: 0 .6rem 1.4rem -.2rem rgb(60 40 15 / .7); }
 .spread.falling img { animation: fall .9s var(--ease) backwards; }
 .spread.waiting img { opacity: 0; }
 .spread img:nth-child(2) { animation-delay: .1s; } .spread img:nth-child(3) { animation-delay: .2s; } .spread img:nth-child(4) { animation-delay: .3s; }
@@ -219,7 +226,8 @@ figcaption { margin-top: 1.1rem; text-align: center; color: var(--gold); }
 .pill[hidden] { display: none; }
 .picks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .8rem; }
 .picks button { padding: 0; border: 0; border-radius: 2px; background: none; cursor: pointer; opacity: .82; outline: 2px solid #0000; outline-offset: 4px; transition: opacity .25s, translate .35s var(--ease), outline-color .25s; }
-.picks button:hover { opacity: 1; translate: 0 -4px; }
+/* Touch screens keep the hover state after a tap. */
+@media (hover: hover) { .picks button:hover { opacity: 1; translate: 0 -4px; } }
 .picks button[aria-pressed="true"] { opacity: 1; outline-color: var(--gold); }
 .picks button:focus-visible { outline-color: #fff; }
 
@@ -256,13 +264,13 @@ figcaption { margin-top: 1.1rem; text-align: center; color: var(--gold); }
 .faq p { max-width: 38rem; padding-bottom: 1.4rem; }
 table { width: 100%; margin-top: 1.4rem; border-collapse: collapse; }
 th, td { padding: .75rem 1rem .75rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 500; }
-thead th { border: 0; padding-block: 0 .5rem; color: var(--muted); font-size: 1rem; }
+thead th { white-space: nowrap; border: 0; padding-block: 0 .5rem; color: var(--muted); font-size: 1rem; }
 
 /* ---------- The curtain closes ---------- */
 .finale { height: 190svh; }
 .scene { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; background: radial-gradient(50rem 40rem at 50% 55%, #4a3f2c 0, #1b1a1d 50%, var(--ink) 80%); }
 .scene .drape { animation: none; }
-.last { position: absolute; width: min(80%, 44rem); rotate: -2deg; border-radius: 4px; }
+.last { position: absolute; width: min(80%, 44rem, 90svh); rotate: -2deg; border-radius: 4px; }
 .exit { position: relative; z-index: 5; display: grid; justify-items: center; gap: 1.8rem; padding-inline: 1.25rem; text-align: center; }
 .exit h2 { font-size: clamp(3rem, 1.4rem + 7vw, 7rem); text-shadow: 0 .04em .3em rgb(0 0 0 / .5); }
 @supports (animation-timeline: view()) {
@@ -279,27 +287,31 @@ footer a { color: inherit; padding-block: .3rem; }
 
 .lost { display: grid; place-content: center; justify-items: center; min-height: 100svh; gap: 1.5rem; padding: 2rem; text-align: center; background: var(--folds); }
 
+/* The text keeps clear of the open curtain. */
+@media (min-width: 36.01rem) { .stage .wrap { width: min(100% - 2.5rem - 101% * var(--open), 76rem); } }
 @media (max-width: 88rem) { .stage, .scene { --open: .05; } }
 @media (max-width: 56rem) {
   .stage, .scene { --open: .045; }
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: 6.5rem; min-height: 0; gap: 3rem; }
   .booth { width: min(86%, 30rem); }
-  .story { overflow-x: clip; width: 100%; padding-inline: 1.25rem; }
+  .story { overflow: clip; width: 100%; padding-inline: 1.25rem; }
   .story { display: block; }
   .story h2 { margin-bottom: 1.5rem; }
   /* Tablet above, text below: the text slides under the tablet. */
   .pin { height: 66svh; z-index: 2; background: linear-gradient(var(--ink) 94%, #0d0f1300); }
   .pin .tablet { width: min(66%, 37svh); }
-  .phone { right: 4%; bottom: 6%; width: min(27%, 17svh); }
+  .phone { right: max(4%, 50% - 28svh); bottom: 6%; width: min(27%, 17svh); }
   .story li { min-height: 46svh; align-content: start; padding-top: 1.5rem; }
   .story li:last-child { min-height: 40svh; }
   .events .wrap, .start, .faq { grid-template-columns: minmax(0, 1fr); }
   .frames .wrap { grid-template-columns: minmax(0, 1fr); }
-  .picks { display: flex; gap: 1rem; margin-inline: -1.25rem; padding: .5rem 1.25rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .picks { display: flex; gap: 1rem; margin-inline: -1.25rem; padding: .8rem 1.25rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
   .picks button { flex: 0 0 8.5rem; scroll-snap-align: center; }
   .deck { min-height: 24rem; }
   .deck img { max-height: 24rem; }
-  .spread { height: 40rem; }
+}
+@media (max-width: 36rem) {
+  .spread { height: max(40rem, 155vw); }
   .spread img:nth-child(1) { width: 30%; left: 3%; top: 2%; }
   .spread img:nth-child(2) { width: 60%; left: 36%; top: 1%; }
   .spread img:nth-child(3) { width: 43%; left: 52%; top: 24%; }
@@ -307,8 +319,6 @@ footer a { color: inherit; padding-block: .3rem; }
   .spread img:nth-child(5) { width: 19%; left: 75%; top: 46%; }
   .spread img:nth-child(6) { width: 45%; left: 32%; top: 50%; }
   .spread img:nth-child(7) { width: 60%; left: 4%; top: 68%; }
-}
-@media (max-width: 36rem) {
   .valance { height: 6.2rem; }
   .garland { top: 3.8rem; }
   .bar nav a:first-child { display: none; } /* the guide is linked right below */
@@ -316,7 +326,12 @@ footer a { color: inherit; padding-block: .3rem; }
   .brand { font-size: 1.3rem; }
   .host dl div { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-height: 30rem) {
+  .exit { gap: 1rem; margin-top: 5rem; }
+  .exit h2 { font-size: 3rem; }
+}
 @media (scripting: none) {
+  .touch { display: none; }
   .story li { opacity: 1; min-height: 0; margin-top: 2.5rem; }
   .pin { height: auto; position: static; }
   .pin .screen { aspect-ratio: auto; display: grid; grid-template-columns: 1fr 1fr; }
