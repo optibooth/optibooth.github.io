@@ -3,6 +3,7 @@
 The website of [Optibooth](https://github.com/optibooth/optibooth): <https://optibooth.github.io>
 
 - `template.html`: the page, once for all languages
+- `names.json`: first names; every visit and every retake of the pictures draws from them
 - `i18n/en.json`, `i18n/de.json`: the texts. A missing or unused one fails the build
 - `booth.js`: the booth that works in the browser, the story, the loose prints, the frames
 - `frames/`: ten frames from `app/src/main/assets/frames/` in the app repository (the `_wide` files; `frames.json` is an excerpt of `designs.json`)

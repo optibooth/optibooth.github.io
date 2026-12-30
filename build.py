@@ -132,6 +132,7 @@ def page(template, lang, apk):
         "frame_picks": "",
         "frame_first": "",
         "frame_name": "",
+        "names": " ".join(json.loads((HERE / "names.json").read_text(encoding="utf-8"))),
         "apk_url": apk[0],
         "apk_info": apk[1],
     }
