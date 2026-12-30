@@ -1,6 +1,10 @@
 @font-face { font-family: "DM Serif Display"; src: url(fonts/DMSerifDisplay-Regular.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: Jost; src: url(fonts/Jost-Medium.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 
+@font-face { font-family: "Great Vibes"; src: url(fonts/GreatVibes-Regular.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Caveat; src: url(fonts/Caveat-SemiBold.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Stamp; src: url(fonts/Stamp-Regular.woff2) format("woff2"); font-display: swap; }
+
 /* Colors come from the app and its pictures: icon gold, the teal curtain behind the guests, collage paper.
    Animations move only transform, translate, rotate, scale and opacity, the GPU does those alone. */
 :root {
@@ -124,7 +128,7 @@ a:hover { text-decoration-thickness: 2px; }
 .hint { color: var(--gold); }
 .pill { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.9rem; padding: .5rem 1.25rem; border: 1px solid var(--gold); border-radius: 999px; background: rgb(13 15 19 / .7); color: var(--gold); text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s; }
 .pill:hover, .pill.save { background: var(--gold); color: #17130b; }
-.result { display: flex; gap: .7rem; }
+.result { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
 
 /* ---------- Story: the tablet stays, its screen follows the text ---------- */
 .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2rem, 6vw, 6rem); padding-top: clamp(5rem, 11vw, 9rem); }
@@ -185,6 +189,31 @@ a:hover { text-decoration-thickness: 2px; }
 .spread img:nth-child(5) { animation-delay: .4s; } .spread img:nth-child(6) { animation-delay: .5s; } .spread img:nth-child(7) { animation-delay: .6s; }
 @keyframes fall { from { transform: translateY(-9rem) rotate(-24deg) scale(1.5); opacity: 0; } 45% { opacity: 1; } }
 
+/* ---------- Frames: the ones from the app, with the visitor's title and picture ---------- */
+.frames { padding-block: clamp(5rem, 11vw, 9rem); background: radial-gradient(60rem 44rem at 68% 36%, #1f666f 0, #0e3a41 60%, #0a2b30); overflow: clip; }
+.frames .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: center; gap: clamp(2rem, 4vw, 4rem); }
+.about > * + * { margin-top: 1.5rem; }
+.frames label { display: block; color: var(--gold); }
+.frames label[hidden] { display: none; }
+.frames input { display: block; width: 100%; margin-top: .3rem; padding: .1em 0 .15em; border: 0; border-bottom: 2px solid var(--gold); border-radius: 0; background: none; color: var(--text); font: 400 clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem)/1.2 var(--serif); }
+.frames input:focus-visible { outline: 0; border-color: #fff; box-shadow: 0 2px #fff; }
+.framed { display: block; width: 100%; height: auto; font-weight: 400; }
+.framed text { white-space: pre; text-rendering: geometricPrecision; }
+.easel { position: relative; aspect-ratio: 3 / 2; }
+.easel { box-shadow: 0 1.6rem 2.6rem -.6rem rgb(0 0 0 / .6); }
+.easel .framed { position: absolute; inset: 0; }
+.easel .framed + .framed { animation: fade-in .25s ease-out backwards; }
+.easel .framed.landing { animation: land .75s var(--ease) backwards; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes land { from { transform: translateY(-9%) rotate(4deg) scale(1.28); opacity: 0; } 40% { opacity: 1; } }
+figure { margin: 0; }
+figcaption { margin-top: 1.1rem; text-align: center; color: var(--gold); }
+.picks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .8rem; }
+.picks button { padding: 0; border: 0; border-radius: 2px; background: none; cursor: pointer; opacity: .82; outline: 2px solid #0000; outline-offset: 4px; transition: opacity .25s, translate .35s var(--ease), outline-color .25s; }
+.picks button:hover { opacity: 1; translate: 0 -4px; }
+.picks button[aria-pressed="true"] { opacity: 1; outline-color: var(--gold); }
+.picks button:focus-visible { outline-color: #fff; }
+
 /* ---------- Privacy, host, install ---------- */
 .room { padding-block: clamp(6rem, 15vw, 13rem) clamp(4rem, 9vw, 7rem); }
 .room h2 { font-size: clamp(3rem, 1rem + 8vw, 8rem); letter-spacing: -.02em; }
@@ -243,6 +272,9 @@ footer a { color: inherit; padding-block: .3rem; }
   .story li { min-height: 46svh; align-content: start; padding-top: 1.5rem; }
   .story li:last-child { min-height: 40svh; }
   .events .wrap, .start { grid-template-columns: minmax(0, 1fr); }
+  .frames .wrap { grid-template-columns: minmax(0, 1fr); }
+  .picks { display: flex; gap: 1rem; margin-inline: -1.25rem; padding: .5rem 1.25rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .picks button { flex: 0 0 8.5rem; scroll-snap-align: center; }
   .deck { min-height: 24rem; }
   .deck img { max-height: 24rem; }
   .spread { height: 40rem; }

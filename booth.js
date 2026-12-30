@@ -1,4 +1,4 @@
-// The page works without this file; it adds the booth, the story, the occasions and the loose prints.
+// The page works without this file; it adds the booth, the story, the occasions, the loose prints and the frames.
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -82,8 +82,8 @@ async function startCamera() {
 }
 
 /** The middle of the picture, mirrored like the preview. */
-function grab() {
-  const canvas = new OffscreenCanvas(560, 420);
+function grab(width = 560, height = 420) {
+  const canvas = new OffscreenCanvas(width, height);
   const pen = canvas.getContext("2d");
   const scale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
   const [w, h] = [video.videoWidth * scale, video.videoHeight * scale];
@@ -126,15 +126,18 @@ async function develop(frames) {
 
 async function shootVisitor() {
   const frames = [];
+  let portrait;
   for (let i = 0; i < SHOTS; i++) {
     shots.textContent = "●".repeat(i) + "○".repeat(SHOTS - i);
     await countdown();
     if (!stream) return; // the page went into the background
     frames.push(grab());
+    if (i === SHOTS - 1) portrait = grab(1200, 800);
     fire();
     await wait(700);
   }
   stopCamera();
+  hang(portrait);
   const file = await develop(frames);
   own = new Image();
   own.src = URL.createObjectURL(file);
@@ -227,6 +230,95 @@ words.forEach((word, i) => {
   word.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && choose());
 });
 
+/* ---------- Frames: pictures and fonts load only when this part comes near ---------- */
+
+const wall = $(".frames");
+const easel = $(".easel", wall);
+const title = $("input", wall);
+const language = document.documentElement.lang;
+let ownPhoto = "";
+
+const today = (style) => new Date().toLocaleDateString(language, { dateStyle: style }).toLocaleUpperCase(language);
+const dates = {
+  NUMBERS: () => today("medium"),
+  CAPITALS: () => today("long"),
+  STAMP: () => `'${new Date().toLocaleDateString("sv").slice(2).replaceAll("-", " ")}`,
+};
+
+/** Like the app: a title that is too long gets smaller. */
+function write(text, words) {
+  text.textContent = "caps" in text.dataset ? words.toLocaleUpperCase(language) : words;
+  text.setAttribute("font-size", text.dataset.size);
+  const width = text.getComputedTextLength();
+  if (width > text.dataset.width) text.setAttribute("font-size", (text.dataset.size * text.dataset.width) / width);
+}
+
+function writeTitles() {
+  for (const text of $$("text:not([data-date])", wall)) write(text, title.value);
+}
+
+function dress(root = wall) {
+  if (ownPhoto) for (const photo of $$(".photo", root)) photo.setAttribute("href", ownPhoto);
+}
+
+/** Puts the visitor's last picture into every frame. It stays in the browser like the strip. */
+async function hang(canvas) {
+  const old = ownPhoto;
+  ownPhoto = URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 }));
+  dress();
+  if (old) URL.revokeObjectURL(old);
+}
+
+/** The photo fades in and its frame lands on it: two layers, so that the GPU moves the frame alone. */
+function land(photo) {
+  const frame = photo.cloneNode(true);
+  $(".photo", frame).remove();
+  $(".over", photo).remove();
+  if (calm.matches) return easel.replaceChildren(photo, frame);
+  frame.classList.add("landing");
+  frame.addEventListener("animationend", () => {
+    frame.classList.remove("landing");
+    // Whatever lies below was chosen before.
+    while (photo.previousSibling) photo.previousSibling.remove();
+  }, { once: true });
+  easel.append(photo, frame);
+}
+
+/** Calls back once, when the element is closer to the screen than the margin. */
+function near(element, rootMargin, then) {
+  new IntersectionObserver((entries, self) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    self.disconnect();
+    then();
+  }, { rootMargin }).observe(element);
+}
+
+near(wall, "100% 0px", () => {
+  const content = document.importNode($("template", wall).content, true);
+  dress(content);
+  const picks = [...content.children];
+  const choose = (pick) => {
+    picks.forEach((other) => other.setAttribute("aria-pressed", other === pick));
+    $("figcaption", wall).textContent = pick.getAttribute("aria-label");
+    land($("svg", pick).cloneNode(true));
+  };
+  picks.forEach((pick) => pick.addEventListener("click", () => choose(pick)));
+  $(".picks", wall).append(content);
+  for (const text of $$("[data-date]", wall)) write(text, dates[text.dataset.date]());
+  writeTitles();
+
+  // At first only the photo; the frame follows when somebody can see it.
+  const photo = $("svg", picks[0]).cloneNode(true);
+  $(".over", photo).remove();
+  easel.replaceChildren(photo);
+  near(easel, "0px 0px -45% 0px", () => easel.children.length === 1 && choose(picks[0]));
+});
+$("label", wall).hidden = false;
+title.addEventListener("input", writeTitles);
+title.addEventListener("keydown", (e) => e.key === "Enter" && title.blur());
+// The widths are right only with the fonts.
+document.fonts.addEventListener("loadingdone", writeTitles);
+
 /* ---------- Loose prints: push them around, they slide a little further ---------- */
 
 const spread = $(".spread");
@@ -234,11 +326,7 @@ let top = 1;
 
 if (!calm.matches) {
   spread.classList.add("waiting");
-  new IntersectionObserver((entries, self) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
-    self.disconnect();
-    spread.classList.replace("waiting", "falling");
-  }, { rootMargin: "0px 0px -25% 0px" }).observe(spread);
+  near(spread, "0px 0px -25% 0px", () => spread.classList.replace("waiting", "falling"));
 }
 
 for (const print of $$("img", spread)) {

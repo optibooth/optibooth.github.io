@@ -62,6 +62,40 @@ def garland():
     return f'<svg class="garland" viewBox="0 0 1440 120" aria-hidden="true"><path d="{"".join(path)}"/>{"".join(lamps)}</svg>'
 
 
+FONTS = {"DISPLAY": "DM Serif Display", "SANS": "Jost", "SCRIPT": "Great Vibes", "HAND": "Caveat", "STAMP": "Stamp"}
+
+
+def frame_svg(frame, root, title):
+    """One frame of the app, drawn like the app does it: photo in the opening, frame on top, live texts."""
+    x, y, w, h = frame["window"]
+    lines = []
+    for t in frame["texts"]:
+        extra = f' transform="rotate({t["rotate"]} {t["x"]} {t["y"]})"' if "rotate" in t else ""
+        extra += f' letter-spacing="{t["tracking"]}em"' if "tracking" in t else ""
+        extra += ' data-caps=""' if "caps" in t else ""
+        extra += f' data-date="{t["format"]}"' if t["kind"] == "DATE" else ""
+        # booth.js fills in the date and makes longer titles smaller.
+        words = "" if t["kind"] == "DATE" else title.upper() if "caps" in t else title
+        line = (f'x="{t["x"]}" y="{t["y"]}" font-family="{FONTS[t["font"]]}" font-size="{t["size"]}" text-anchor="{t["anchor"]}"'
+                f' data-size="{t["size"]}" data-width="{t["width"]}"{extra}>{html.escape(words)}</text>')
+        if "glow" in t:
+            lines.append(f'<filter id="glow"><feGaussianBlur stdDeviation="{t["size"] * .13:.0f}"/></filter>'
+                         f'<text fill="{t["glow"]}" filter="url(#glow)" {line}')
+        lines.append(f'<text fill="{t["color"]}" {line}')
+    return (f'<svg class="framed" viewBox="0 0 1800 1200" aria-hidden="true">'
+            f'<image class="photo" href="{root}img/photo-{frame["photo"]}.webp" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice"/>'
+            f'<g class="over"><image href="{root}frames/{frame["id"]}.svg" width="1800" height="1200"/>{"".join(lines)}</g></svg>')
+
+
+def frames(lang, root, title):
+    """The buttons to choose a frame. The first one is also the large picture."""
+    designs = json.loads((HERE / "frames/frames.json").read_text(encoding="utf-8"))
+    picks = "".join(
+        f'<button type="button" aria-pressed="{str(not i).lower()}" aria-label="{html.escape(d["labels"][lang])}">{frame_svg(d, root, title)}</button>'
+        for i, d in enumerate(designs))
+    return {"frame_picks": picks, "frame_first": frame_svg(designs[0], root, title), "frame_name": html.escape(designs[0]["labels"][lang])}
+
+
 def page(template, lang):
     folder = PAGES[lang]
     texts = json.loads((HERE / f"i18n/{lang}.json").read_text(encoding="utf-8"))
@@ -72,13 +106,18 @@ def page(template, lang):
         "root": "../" if folder else "",
         "other_url": "../" if folder else "de/",
         "garland": "",
+        "frame_picks": "",
+        "frame_first": "",
+        "frame_name": "",
     }
     used = set(re.findall(r"{{(\w+)}}", template))
     missing, unused = used - texts.keys() - built_in.keys(), texts.keys() - used
     if missing or unused:
         sys.exit(f"i18n/{lang}.json: missing {sorted(missing)}, not in template.html {sorted(unused)}")
     values = {key: html.escape(text) for key, text in (texts | built_in).items()}
-    values["garland"] = garland()  # markup, not a text
+    # Markup, not texts
+    values["garland"] = garland()
+    values |= frames(lang, built_in["root"], texts["frames_sample"])
     return re.sub(r"{{(\w+)}}", lambda m: values[m[1]], template)
 
 
@@ -96,6 +135,7 @@ def main():
     for name in ("style.css", "booth.js", "icon.svg", "icon-180.png"):
         shutil.copy(HERE / name, OUT)
     shutil.copytree(HERE / "img", OUT / "img", dirs_exist_ok=True)
+    shutil.copytree(HERE / "frames", OUT / "frames", ignore=shutil.ignore_patterns("*.json"), dirs_exist_ok=True)
     shutil.copytree(HERE / "fonts", OUT / "fonts", ignore=shutil.ignore_patterns("*.txt"), dirs_exist_ok=True)
     # The font license has to travel with the fonts.
     (OUT / "fonts/licenses.txt").write_text(
