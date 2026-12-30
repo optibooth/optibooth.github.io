@@ -1,0 +1,288 @@
+// The page works without this file; it adds the booth, the story, the occasions and the loose prints.
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/* ---------- Booth ---------- */
+
+const booth = $(".booth");
+const video = $("video", booth);
+const shutter = $(".shutter", booth);
+const count = $(".count", booth);
+const shots = $(".shots", booth);
+const hint = $(".hint", booth);
+const note = $(".note", booth);
+const result = $(".result", booth);
+const save = $(".save", booth);
+const cameraButton = $(".camera", booth);
+const status = $("[role=status]", booth);
+const flash = $(".flash");
+const SHOTS = 3;
+
+let stream = null;
+let own = null; // the visitor's strip
+let prints = [];
+let shot = 0;
+
+shutter.hidden = hint.hidden = false;
+if (navigator.mediaDevices?.getUserMedia) cameraButton.hidden = note.hidden = false;
+flash.addEventListener("animationend", () => flash.classList.remove("on"));
+
+function fire() {
+  if (!calm.matches) flash.classList.add("on");
+}
+
+async function countdown() {
+  for (const n of [3, 2, 1]) {
+    count.textContent = n;
+    count.classList.remove("tick");
+    void count.offsetWidth; // restarts the animation
+    count.classList.add("tick");
+    await wait(650);
+  }
+  count.textContent = "";
+}
+
+function stopCamera() {
+  stream?.getTracks().forEach((track) => track.stop());
+  stream = null;
+  video.srcObject = null;
+  video.hidden = true;
+  delete booth.dataset.camera;
+}
+
+function discardStrip() {
+  if (!own) return;
+  URL.revokeObjectURL(own.src);
+  own.remove();
+  own = null;
+}
+
+async function startCamera() {
+  cameraButton.disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 1280 } } });
+    video.srcObject = stream;
+    video.hidden = false;
+    await video.play();
+    discardStrip();
+    $(".set", booth).replaceChildren(...$$(".set > :not(.new)", booth));
+    booth.dataset.camera = "";
+    result.hidden = true;
+    cameraButton.hidden = true;
+    hint.hidden = false;
+    shutter.focus({ preventScroll: true });
+  } catch {
+    stopCamera();
+    status.textContent = note.textContent = booth.dataset.denied;
+    cameraButton.hidden = result.hidden = true;
+  }
+  cameraButton.disabled = false;
+}
+
+/** The middle of the picture, mirrored like the preview. */
+function grab() {
+  const canvas = new OffscreenCanvas(560, 420);
+  const pen = canvas.getContext("2d");
+  const scale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
+  const [w, h] = [video.videoWidth * scale, video.videoHeight * scale];
+  pen.translate(canvas.width, 0);
+  pen.scale(-1, 1);
+  pen.drawImage(video, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  return canvas;
+}
+
+/** A film strip like the one in the app. */
+async function develop(frames) {
+  const [width, edge, gap] = [720, 80, 22];
+  const top = 40;
+  const height = top + frames.length * (420 + gap) + 170;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const pen = canvas.getContext("2d");
+  pen.fillStyle = "#15120f";
+  pen.fillRect(0, 0, width, height);
+  pen.fillStyle = "#f4ead2";
+  for (let y = 18; y < height - 20; y += 48) {
+    for (const x of [22, width - 54]) {
+      pen.beginPath();
+      pen.roundRect(x, y, 32, 26, 7);
+      pen.fill();
+    }
+  }
+  frames.forEach((frame, i) => pen.drawImage(frame, edge, top + i * (420 + gap)));
+  await document.fonts.load('72px "DM Serif Display"').catch(() => {});
+  pen.textAlign = "center";
+  pen.fillStyle = "#f6f3ee";
+  pen.font = '72px "DM Serif Display", Georgia, serif';
+  pen.fillText("Optibooth", width / 2, height - 92);
+  pen.fillStyle = "#e8cfa0";
+  pen.font = "30px Jost, sans-serif";
+  pen.fillText(new Date().toLocaleDateString(document.documentElement.lang, { dateStyle: "long" }), width / 2, height - 42);
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+}
+
+async function shootVisitor() {
+  const frames = [];
+  for (let i = 0; i < SHOTS; i++) {
+    shots.textContent = "●".repeat(i) + "○".repeat(SHOTS - i);
+    await countdown();
+    if (!stream) return; // the page went into the background
+    frames.push(grab());
+    fire();
+    await wait(700);
+  }
+  stopCamera();
+  const file = await develop(frames);
+  own = new Image();
+  own.src = URL.createObjectURL(file);
+  own.alt = status.textContent = booth.dataset.strip;
+  own.className = "print new own";
+  save.href = own.src;
+  await own.decode().catch(() => {});
+  $(".set", booth).append(own);
+  result.hidden = false;
+  save.focus({ preventScroll: true });
+}
+
+async function shootDemo() {
+  // Loaded only now: visitors who never press the shutter do not pay for the pictures.
+  if (!prints.length) prints = [...document.importNode($("template", booth).content, true).children];
+  const slot = shot++ % prints.length;
+  const print = prints[slot];
+  const ready = print.decode().catch(() => {});
+  await countdown();
+  await ready;
+  fire();
+  // Appending again puts the picture on top and restarts its animation.
+  print.className = `print new s${slot}`;
+  $(".set", booth).append(print);
+  status.textContent = `${booth.dataset.done} ${print.alt}`;
+}
+
+shutter.addEventListener("click", async () => {
+  shutter.disabled = true;
+  hint.hidden = true;
+  discardStrip();
+  if (!stream) result.hidden = true;
+  try {
+    await (stream ? shootVisitor() : shootDemo());
+  } finally {
+    shots.textContent = count.textContent = "";
+    shutter.disabled = false;
+    if (!stream && result.hidden && navigator.mediaDevices?.getUserMedia && note.textContent !== booth.dataset.denied) cameraButton.hidden = false;
+  }
+});
+cameraButton.addEventListener("click", startCamera);
+$(".again", booth).addEventListener("click", startCamera);
+
+// Nobody should be filmed by a page they no longer look at.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && stream) {
+    stopCamera();
+    cameraButton.hidden = false;
+  }
+});
+
+if (matchMedia("(hover: hover)").matches && !calm.matches) {
+  const set = $(".set", booth);
+  $(".hero").addEventListener("pointermove", (e) => {
+    const box = booth.getBoundingClientRect();
+    const [x, y] = [(e.clientX - box.left) / box.width - 0.5, (e.clientY - box.top) / box.height - 0.5];
+    set.style.setProperty("--ry", `${Math.max(-1.2, Math.min(1.2, x)) * 9}deg`);
+    set.style.setProperty("--rx", `${Math.max(-1, Math.min(1, y)) * -7}deg`);
+  });
+}
+
+/* ---------- Story: the step on the reading line decides what the tablet shows ---------- */
+
+const story = $(".story");
+const steps = $$("li", story);
+const narrow = matchMedia("(max-width: 56rem)");
+let watcher;
+
+function watchSteps() {
+  watcher?.disconnect();
+  const line = narrow.matches ? "-78% 0px -21% 0px" : "-50% 0px -49% 0px";
+  watcher = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) story.dataset.step = steps.indexOf(entry.target) + 1;
+  }, { rootMargin: line });
+  steps.forEach((step) => watcher.observe(step));
+}
+watchSteps();
+narrow.addEventListener("change", watchSteps);
+
+/* ---------- Occasions ---------- */
+
+const events = $(".events");
+const words = $$(".words button", events);
+words.forEach((word, i) => {
+  const choose = () => {
+    events.dataset.event = i + 1;
+    words.forEach((other) => other.setAttribute("aria-pressed", other === word));
+  };
+  word.addEventListener("click", choose);
+  word.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && choose());
+});
+
+/* ---------- Loose prints: push them around, they slide a little further ---------- */
+
+const spread = $(".spread");
+let top = 1;
+
+if (!calm.matches) {
+  spread.classList.add("waiting");
+  new IntersectionObserver((entries, self) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    self.disconnect();
+    spread.classList.replace("waiting", "falling");
+  }, { rootMargin: "0px 0px -25% 0px" }).observe(spread);
+}
+
+for (const print of $$("img", spread)) {
+  let [x, y, vx, vy, last, slide] = [0, 0, 0, 0, null, 0];
+
+  const move = (dx, dy) => {
+    // At least the middle of a print stays on the table.
+    const [cx, cy] = [print.offsetLeft + print.offsetWidth / 2, print.offsetTop + print.offsetHeight / 2];
+    x = Math.max(-cx, Math.min(spread.clientWidth - cx, x + dx));
+    y = Math.max(-cy, Math.min(spread.clientHeight - cy, y + dy));
+    print.style.setProperty("--x", `${x}px`);
+    print.style.setProperty("--y", `${y}px`);
+  };
+
+  print.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    cancelAnimationFrame(slide);
+    print.setPointerCapture(e.pointerId);
+    print.classList.add("held");
+    print.style.zIndex = ++top;
+    last = e;
+    vx = vy = 0;
+  });
+  print.addEventListener("pointermove", (e) => {
+    if (!last) return;
+    const [dx, dy] = [e.clientX - last.clientX, e.clientY - last.clientY];
+    vx = vx * 0.6 + dx * 0.4;
+    vy = vy * 0.6 + dy * 0.4;
+    last = e;
+    move(dx, dy);
+  });
+  const drop = () => {
+    if (!last) return;
+    last = null;
+    print.classList.remove("held");
+    if (calm.matches) return;
+    const glide = () => {
+      vx *= 0.93;
+      vy *= 0.93;
+      move(vx, vy);
+      if (Math.hypot(vx, vy) > 0.3) slide = requestAnimationFrame(glide);
+    };
+    glide();
+  };
+  print.addEventListener("pointerup", drop);
+  print.addEventListener("pointercancel", drop);
+}
